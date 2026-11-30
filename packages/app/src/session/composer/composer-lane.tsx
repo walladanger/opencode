@@ -18,13 +18,14 @@ export function useComposerLaneAlignment() {
   })
 }
 
-/** Where a pill's popover opens: above it, from the lane's aligned edge. */
+/** Where a pill's popover opens: below it, from the lane's aligned edge. The lane now sits inside the composer's
+ * top edge, so its menus open downward over the input instead of up over the timeline. */
 export function composerLanePlacement(alignment: "center" | "start" | "end") {
-  return ({ center: "top", start: "top-start", end: "top-end" } as const)[alignment]
+  return ({ center: "bottom", start: "bottom-start", end: "bottom-end" } as const)[alignment]
 }
 
-// The pills float out of flow in a lane the timeline reserves at its tail, so coming and going never resizes the
-// composer region or moves the timeline. Every pill shares the lane's one row.
+// The pills sit inside the composer, above the input. The lane collapses to nothing while every pill is hidden so an
+// idle composer keeps its resting height; each pill renders `data-composer-pill`, which the rule keys on.
 export function SessionComposerLane(props: ParentProps) {
   const alignment = useComposerLaneAlignment()
 
@@ -32,7 +33,7 @@ export function SessionComposerLane(props: ParentProps) {
     <div
       data-component="session-composer-lane"
       data-alignment={alignment()}
-      class="pointer-events-none absolute inset-x-0 bottom-full flex items-end gap-2 pb-2.5"
+      class="flex items-center gap-2 px-3 pt-1.5"
       classList={{
         "justify-start": alignment() === "start",
         "justify-center": alignment() === "center",

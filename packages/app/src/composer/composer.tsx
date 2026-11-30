@@ -1,4 +1,4 @@
-import { Show, createEffect, createMemo, createSignal } from "solid-js"
+import { Show, createEffect, createMemo, createSignal, type JSX } from "solid-js"
 import { createMediaQuery } from "@solid-primitives/media"
 import { Button } from "@opencode/ui/button"
 import { useDialog } from "@opencode/ui/context/dialog"
@@ -20,6 +20,10 @@ export function Composer(props: {
   borderUnderlay?: boolean
   readOnly?: boolean
   suggestionBoundary?: () => HTMLElement | undefined
+  /** Context readout rendered at the top of the composer, inside its border. */
+  status?: JSX.Element
+  /** Transient pills (activity, todos, plugins) rendered inside the composer, above the input. */
+  pills?: JSX.Element
 }) {
   const dialog = useDialog()
   const command = useCommand()
@@ -62,6 +66,8 @@ export function Composer(props: {
         alternateKeybind={[formatKeybind("mod", language.t), "↵"]}
         exitShellKeybind={[formatKeybind("esc", language.t)]}
         suggestionBoundary={props.suggestionBoundary}
+        status={props.status}
+        pills={props.pills}
         modelControl={
           <ComposerModelControl
             loading={props.model.model.loading}

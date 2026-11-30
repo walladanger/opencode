@@ -1,4 +1,8 @@
 /* Every pill in the composer lane shares one capsule: its surface, overlays, focus ring and touch size. */
+[data-component="session-composer-lane"]:not(:has([data-composer-pill])) {
+  display: none;
+}
+
 [data-composer-pill] {
   pointer-events: auto;
   display: flex;
