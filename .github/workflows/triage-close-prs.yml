@@ -17,6 +17,8 @@ on:
 
 jobs:
   close:
+    # Upstream triage: these jobs act on anomalyco/opencode's issues and PRs, so skip them on forks.
+    if: github.repository == 'anomalyco/opencode'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     permissions:
