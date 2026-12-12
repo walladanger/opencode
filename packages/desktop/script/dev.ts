@@ -6,7 +6,6 @@ import {
   closeSync,
   copyFileSync,
   existsSync,
-  mkdtempSync,
   openSync,
   readdirSync,
   readFileSync,
@@ -17,6 +16,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { resolveIdentity } from "../src/main/identity"
 import { prepareDevElectron } from "./dev-electron"
+import { allocateDevProfile } from "./dev-profile"
 import { downloadCliToResources, windowsify } from "./utils"
 
 type ServerSource = { type: "build" } | { type: "download"; version: string }
@@ -110,7 +110,7 @@ function buildWebUi() {
 
 function defaultDevUserData() {
   // Match the profile directory the main process picks for an unpackaged dev run.
-  const appID = resolveIdentity("dev", false).appID
+  const appID = resolveIdentity("local", false).appID
 
   if (process.platform === "win32") {
     return join(process.env.APPDATA ?? join(homedir(), "AppData", "Roaming"), appID)
@@ -196,7 +196,7 @@ function cloneLockedDevProfile() {
   const slug = createHash("sha1").update(import.meta.dirname).digest("hex").slice(0, 8)
   const sharedCloneDir = join(tmpdir(), `opencode-desktop-dev-${slug}`)
   // Atomically reserve a fresh directory; never reuse a potentially live clone.
-  const cloneDir = mkdtempSync(`${sharedCloneDir}-`)
+  const cloneDir = allocateDevProfile(sharedCloneDir)
 
   const sourceDb = join(sourceDir, "drafts.sqlite")
   const cloneDb = join(cloneDir, "drafts.sqlite")
