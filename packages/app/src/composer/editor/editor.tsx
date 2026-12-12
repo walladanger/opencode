@@ -99,6 +99,10 @@ export type ComposerEditorProps = {
   queueFirstLabel?: string
   exitShellKeybind?: string[]
   suggestionBoundary?: () => HTMLElement | undefined
+  /** Context readout rendered at the top of the composer, inside its border. */
+  status?: JSX.Element
+  /** Transient pills (activity, todos, plugins) rendered inside the composer, above the input. */
+  pills?: JSX.Element
 }
 
 export function ComposerEditor(props: ComposerEditorProps) {
@@ -272,6 +276,8 @@ export function ComposerEditor(props: ComposerEditorProps) {
         onDragOver={props.controller.onDragOver}
         onDrop={props.controller.onDrop}
       >
+        <Show when={props.status}>{props.status}</Show>
+        <Show when={props.pills}>{props.pills}</Show>
         <div
           ref={content}
           data-slot="composer-content"
@@ -308,7 +314,10 @@ export function ComposerEditor(props: ComposerEditorProps) {
             data-component="composer-scroll"
             data-scrollable
             class="relative overflow-y-auto"
-            classList={{ "max-h-[180px]": historyHeight() === undefined }}
+            classList={{
+              "max-h-[260px]": historyHeight() === undefined,
+              "min-h-[64px]": historyHeight() === undefined && mode() === "normal",
+            }}
             onScroll={updateScroll}
             ref={viewport}
           >
@@ -460,7 +469,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
           </div>
         </div>
 
-        <div class="flex h-11 shrink-0 items-center px-2" classList={{ hidden: touch() && mode() === "shell" }}>
+        <div class="flex h-12 shrink-0 items-center px-2" classList={{ hidden: touch() && mode() === "shell" }}>
           <Show when={!touch()}>
             <div
               class="flex shrink-0 items-center"
@@ -1016,6 +1025,7 @@ function ComposerEditorAddMenu(props: {
   onContext: () => void
   onShell: () => void
 }) {
+  const i18n = useI18n()
   const focus = pointerFocusReturn()
 
   return (
@@ -1041,24 +1051,30 @@ function ComposerEditorAddMenu(props: {
           aria-label={props.title}
         />
         <Menu.Portal>
-          <Menu.Content
-            onCloseAutoFocus={focus.onCloseAutoFocus}
-            class="[&_[data-slot=menu-v2-item-shortcut]]:w-5 [&_[data-slot=menu-v2-item-shortcut]]:justify-center"
-            style={{ "min-width": "180px" }}
-          >
-            <Menu.Item onSelect={props.onAttach} shortcut={props.attachShortcut}>
-              {props.attachLabel}
-            </Menu.Item>
+          <Menu.Content onCloseAutoFocus={focus.onCloseAutoFocus} style={{ "min-width": "220px" }}>
+            <Menu.Group>
+              <Menu.GroupLabel>{i18n.t("ui.promptInput.add.attachGroup")}</Menu.GroupLabel>
+              <Menu.Item onSelect={props.onAttach} shortcut={props.attachShortcut}>
+                <Icon name="photo" size="small" class="text-v2-icon-icon-muted" />
+                {props.attachLabel}
+              </Menu.Item>
+            </Menu.Group>
             <Menu.Separator />
-            <Menu.Item onSelect={props.onCommands} shortcut="/">
-              {props.commandsLabel}
-            </Menu.Item>
-            <Menu.Item onSelect={props.onContext} shortcut="@">
-              {props.contextLabel}
-            </Menu.Item>
-            <Menu.Item onSelect={props.onShell} shortcut="!">
-              {props.shellLabel}
-            </Menu.Item>
+            <Menu.Group>
+              <Menu.GroupLabel>{i18n.t("ui.promptInput.add.insertGroup")}</Menu.GroupLabel>
+              <Menu.Item onSelect={props.onCommands} shortcut="/">
+                <Icon name="code-slash" size="small" class="text-v2-icon-icon-muted" />
+                {props.commandsLabel}
+              </Menu.Item>
+              <Menu.Item onSelect={props.onContext} shortcut="@">
+                <Icon name="select-element" size="small" class="text-v2-icon-icon-muted" />
+                {props.contextLabel}
+              </Menu.Item>
+              <Menu.Item onSelect={props.onShell} shortcut="!">
+                <Icon name="terminal" size="small" class="text-v2-icon-icon-muted" />
+                {props.shellLabel}
+              </Menu.Item>
+            </Menu.Group>
           </Menu.Content>
         </Menu.Portal>
       </Menu>

@@ -42,6 +42,7 @@ import { SessionGoLimitTray } from "./go-limit-tray"
 import { SessionFreeLimitPanel, useFreeLimit } from "./free-limit-panel"
 import { reuseActivityItems, SessionActivityChips, type SessionActivityItem } from "./activity-chips"
 import { SessionComposerLane, useComposerLaneAlignment } from "./composer-lane"
+import { ComposerContextStatus } from "./context-status"
 import { SessionTodoPill } from "./todo-pill"
 import { sessionTodos, todoFinished } from "./todos"
 import { useOpenSessionRoute } from "../session-identity-header"
@@ -620,25 +621,6 @@ export function ActiveSessionComposerRegion(props: {
       }
       above={
         <Show when={!missing() && !props.session.data.isChild()}>
-          <SessionComposerLane>
-            <SessionActivityChips
-              subagents={subagents()}
-              shells={shells()}
-              scripts={scripts()}
-              shell={shell}
-              onOpen={(item) => {
-                const current = props.session.identity.params.id
-
-                if (current) openRoute(current, item.sessionID)
-              }}
-              onStop={stop}
-              onEmpty={props.model.region.focusPrompt}
-            />
-            <Show when={todosVisible()}>
-              <SessionTodoPill todos={todos()} />
-            </Show>
-            <SessionPluginPills session={props.view()} screen={props.screen} alignment={alignment} />
-          </SessionComposerLane>
           <SessionQueuePanel queue={props.model.queue} hidden={props.model.region.state.blocked()} />
           <SessionGoLimitTray
             sessionID={props.session.identity.params.id}
@@ -669,6 +651,34 @@ export function ActiveSessionComposerRegion(props: {
                     borderUnderlay
                     readOnly={props.model.queue.undoing()}
                     suggestionBoundary={props.suggestionBoundary}
+                    status={
+                      <Show when={!props.session.data.isChild()}>
+                        <ComposerContextStatus session={props.session} providers={providers} />
+                      </Show>
+                    }
+                    pills={
+                      <Show when={!missing() && !props.session.data.isChild()}>
+                        <SessionComposerLane>
+                          <SessionActivityChips
+                            subagents={subagents()}
+                            shells={shells()}
+                            scripts={scripts()}
+                            shell={shell}
+                            onOpen={(item) => {
+                              const current = props.session.identity.params.id
+
+                              if (current) openRoute(current, item.sessionID)
+                            }}
+                            onStop={stop}
+                            onEmpty={props.model.region.focusPrompt}
+                          />
+                          <Show when={todosVisible()}>
+                            <SessionTodoPill todos={todos()} />
+                          </Show>
+                          <SessionPluginPills session={props.view()} screen={props.screen} alignment={alignment} />
+                        </SessionComposerLane>
+                      </Show>
+                    }
                   />
                 </VoiceComposer>
               </Show>

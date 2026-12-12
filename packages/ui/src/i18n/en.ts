@@ -255,6 +255,12 @@ const source = {
   "ui.promptInput.steer": "Steer",
   "ui.promptInput.queue": "Queue",
   "ui.promptInput.steerHint": "Send without interrupting",
+  "ui.promptInput.add.attachGroup": "Attach",
+  "ui.promptInput.add.insertGroup": "Insert",
+
+  "ui.composer.status.cache": "Cache",
+  "ui.composer.status.hit": "Hit",
+  "ui.composer.status.miss": "Miss",
 
   "ui.tabs.close": "Close tab",
 

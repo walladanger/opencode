@@ -1,4 +1,4 @@
-import { Show, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js"
+import { Show, createEffect, createMemo, createSignal, onCleanup, untrack, type JSX } from "solid-js"
 import { makeEventListener } from "@solid-primitives/event-listener"
 import { createMediaQuery } from "@solid-primitives/media"
 import { Badge } from "@opencode/ui/badge"
@@ -30,6 +30,10 @@ export function Composer(props: {
   borderUnderlay?: boolean
   readOnly?: boolean
   suggestionBoundary?: () => HTMLElement | undefined
+  /** Context readout rendered at the top of the composer, inside its border. */
+  status?: JSX.Element
+  /** Transient pills (activity, todos, plugins) rendered inside the composer, above the input. */
+  pills?: JSX.Element
 }) {
   const dialog = useDialog()
   const command = useCommand()
@@ -75,6 +79,8 @@ export function Composer(props: {
         queueFirstLabel={language.t("session.queue.first")}
         exitShellKeybind={[formatKeybind("esc", language.t)]}
         suggestionBoundary={props.suggestionBoundary}
+        status={props.status}
+        pills={props.pills}
         modelControl={
           <ComposerModelControl
             loading={props.model.model.loading}
