@@ -1,5 +1,11 @@
 name: upstream-sync
 
+# Merges anomalyco/opencode's dev into this fork through a pull request.
+# The fork's own work is merged into dev, so dev is never fast-forwarded or
+# force-pushed; each sync lands as a reviewable "upstream-sync" PR instead.
+# Workflows listed in .github/fork-removed-workflows.txt are deleted again
+# after every merge, so upstream edits to them never stop the sync.
+
 on:
   schedule:
     - cron: "17 6 * * *"
@@ -8,6 +14,7 @@ on:
 permissions:
   contents: write
   issues: write
+  pull-requests: write
 
 concurrency:
   group: upstream-sync
@@ -20,13 +27,14 @@ jobs:
     env:
       UPSTREAM: https://github.com/anomalyco/opencode.git
       BASE: dev
-      CUSTOM: custom/branding
+      SYNC: upstream-sync
+      REMOVED: .github/fork-removed-workflows.txt
       GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 0
-          ref: ${{ env.CUSTOM }}
+          ref: ${{ env.BASE }}
           token: ${{ secrets.SYNC_TOKEN || github.token }}
 
       - name: Configure git
@@ -35,39 +43,70 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote add upstream "$UPSTREAM"
           git fetch --no-tags upstream "$BASE"
-          git fetch --no-tags origin "$BASE" "$CUSTOM"
 
-      - name: Fast-forward default branch (never forced)
+      - name: Check for new upstream commits
+        id: check
         run: |
-          if git merge-base --is-ancestor "origin/$BASE" "upstream/$BASE"; then
-            git push origin "upstream/$BASE:refs/heads/$BASE"
+          if git merge-base --is-ancestor "upstream/$BASE" HEAD; then
+            echo "Already up to date with upstream/$BASE."
+            echo "new=false" >> "$GITHUB_OUTPUT"
           else
-            echo "::error::origin/$BASE has diverged from upstream/$BASE; refusing to force-push."
-            exit 1
+            echo "new=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Rebase custom branch
-        id: rebase
+      - name: Merge upstream into the sync branch
+        id: merge
+        if: steps.check.outputs.new == 'true'
         run: |
-          OLD=$(git rev-parse "origin/$CUSTOM")
-          git checkout -B "$CUSTOM" "origin/$CUSTOM"
-          if git rebase "upstream/$BASE"; then
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-            echo "old=$OLD" >> "$GITHUB_OUTPUT"
-          else
-            git rebase --abort || true
-            echo "ok=false" >> "$GITHUB_OUTPUT"
+          git checkout -B "$SYNC" HEAD
+          removed=()
+          if [ -f "$REMOVED" ]; then
+            mapfile -t removed < <(grep -vE '^\s*(#|$)' "$REMOVED")
           fi
 
-      - name: Push custom branch
-        if: steps.rebase.outputs.ok == 'true'
-        run: git push --force-with-lease="refs/heads/$CUSTOM:${{ steps.rebase.outputs.old }}" origin "HEAD:refs/heads/$CUSTOM"
+          if ! git merge --no-ff --no-edit "upstream/$BASE"; then
+            # Files the fork removed come back as modify/delete conflicts: keep them deleted.
+            for file in "${removed[@]}"; do
+              git rm -q --ignore-unmatch -- "$file"
+            done
+            if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+              echo "Conflicts left after dropping removed workflows:"
+              git diff --name-only --diff-filter=U
+              git merge --abort
+              echo "ok=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git commit --no-edit
+          fi
+
+          # Drop any removed workflow that upstream re-added without a conflict.
+          for file in "${removed[@]}"; do
+            if [ -e "$file" ]; then
+              git rm -q -- "$file"
+            fi
+          done
+          if [ -n "$(git diff --cached --name-only)" ]; then
+            git commit -m "chore: keep upstream-only workflows removed"
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Push sync branch and open PR
+        if: steps.merge.outputs.ok == 'true'
+        run: |
+          git push --force origin "HEAD:refs/heads/$SYNC"
+          if gh pr list --repo "$GITHUB_REPOSITORY" --head "$SYNC" --base "$BASE" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "Sync PR already open; branch updated."
+            exit 0
+          fi
+          gh pr create --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "$SYNC" \
+            --title "chore: merge upstream opencode $(git rev-parse --short upstream/$BASE)" \
+            --body "Merges anomalyco/opencode \`$BASE\` at $(git rev-parse --short upstream/$BASE) into this fork. Upstream-only workflows listed in \`$REMOVED\` stay removed. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
       - name: Open issue on conflict
-        if: steps.rebase.outputs.ok == 'false'
+        if: steps.merge.outputs.ok == 'false'
         run: |
-          title="upstream-sync: rebase conflict on $CUSTOM"
+          title="upstream-sync: merge conflict with upstream $BASE"
           if gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number' | grep -q .; then
             echo "Issue already open."; exit 0
           fi
-          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "Rebasing \`$CUSTOM\` onto upstream \`$BASE\` ($(git rev-parse --short upstream/$BASE)) hit conflicts. Nothing was pushed to \`$CUSTOM\`. Resolve locally: \`git fetch upstream && git checkout $CUSTOM && git rebase upstream/$BASE\`, then push with --force-with-lease. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "Merging anomalyco/opencode \`$BASE\` ($(git rev-parse --short upstream/$BASE)) into \`$BASE\` hit conflicts outside the removed workflows. Nothing was pushed. Resolve locally: \`git fetch upstream && git checkout -B $SYNC origin/$BASE && git merge upstream/$BASE\`, then push \`$SYNC\` and open a PR. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
