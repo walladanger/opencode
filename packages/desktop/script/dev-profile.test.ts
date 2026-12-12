@@ -7,6 +7,7 @@ import { allocateDevProfile } from "./dev-profile"
 
 test("each clone reserves a fresh directory without touching an existing profile", () => {
   const root = mkdtempSync(join(tmpdir(), "opencode-profile-test-"))
+
   try {
     const first = allocateDevProfile(join(root, "clone"))
     const db = join(first, "drafts.sqlite")
