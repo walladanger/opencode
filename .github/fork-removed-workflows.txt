@@ -1,0 +1,18 @@
+# Upstream workflows this fork removes. upstream-sync deletes them again after each merge from anomalyco/opencode.
+.github/workflows/backfill-blockmaps.yml
+.github/workflows/bot-nix-hashes.yml
+.github/workflows/deploy.yml
+.github/workflows/deploy-files.yml
+.github/workflows/deploy-site.yml
+.github/workflows/deploy-update.yml
+.github/workflows/nightly-beta.yml
+.github/workflows/release.yml
+.github/workflows/release-cli-rs.yml
+.github/workflows/release-process-daemon.yml
+.github/workflows/triage-close-issues.yml
+.github/workflows/triage-close-linked.yml
+.github/workflows/triage-close-prs.yml
+.github/workflows/triage-compliance-close.yml
+.github/workflows/triage-contributor.yml
+.github/workflows/triage-pr-standards.yml
+.github/workflows/triage-slop.yml
