@@ -45,8 +45,8 @@ jobs:
           - system: aarch64-linux
             runner: blacksmith-4vcpu-ubuntu-2404-arm
           - system: aarch64-darwin
-            runner: macos-latest
-    runs-on: ${{ (github.repository == 'anomalyco/opencode' || !startsWith(matrix.runner, 'blacksmith')) && matrix.runner || (contains(matrix.runner, 'windows') && 'windows-latest' || endsWith(matrix.runner, '-arm') && 'ubuntu-24.04-arm' || 'ubuntu-latest') }}
+            runner: blacksmith-6vcpu-macos-latest
+    runs-on: ${{ matrix.runner }}
 
     steps:
       - name: Checkout repository

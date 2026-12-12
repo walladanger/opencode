@@ -6,8 +6,7 @@ const channel = arg === "dev" || arg === "beta" || arg === "prod" ? arg : resolv
 
 const appId = channel === "prod" ? "com.walladanger.opencode" : `com.walladanger.opencode.${channel}`
 
-const productName =
-  channel === "prod" ? "OpenCode (Warwick)" : `OpenCode (Warwick) ${channel.charAt(0).toUpperCase() + channel.slice(1)}`
+const productName = channel === "prod" ? "OpenCode (Warwick)" : `OpenCode (Warwick) ${channel.charAt(0).toUpperCase() + channel.slice(1)}`
 
 const summary = `Open source AI coding agent${channel !== "prod" ? ` (${channel})` : ""}`
 
