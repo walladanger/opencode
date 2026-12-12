@@ -6,12 +6,11 @@ import {
   closeSync,
   copyFileSync,
   existsSync,
-  mkdirSync,
+  mkdtempSync,
   openSync,
   readdirSync,
   readFileSync,
   readlinkSync,
-  rmSync,
 } from "node:fs"
 import { constants, homedir, hostname, setPriority, tmpdir } from "node:os"
 import { join } from "node:path"
@@ -196,15 +195,13 @@ function cloneLockedDevProfile() {
   if (!isProfileLocked(sourceDir)) return
   const slug = createHash("sha1").update(import.meta.dirname).digest("hex").slice(0, 8)
   const sharedCloneDir = join(tmpdir(), `opencode-desktop-dev-${slug}`)
-  // A second launch from the same worktree must not replace the database of a clone that is still open.
-  const cloneDir = isProfileLocked(sharedCloneDir) ? `${sharedCloneDir}-${process.pid}` : sharedCloneDir
-  mkdirSync(cloneDir, { recursive: true })
+  // Atomically reserve a fresh directory; never reuse a potentially live clone.
+  const cloneDir = mkdtempSync(`${sharedCloneDir}-`)
 
   const sourceDb = join(sourceDir, "drafts.sqlite")
   const cloneDb = join(cloneDir, "drafts.sqlite")
 
   if (existsSync(sourceDb)) {
-    for (const suffix of ["", "-wal", "-shm"]) rmSync(`${cloneDb}${suffix}`, { force: true })
     const db = new Database(sourceDb, { readonly: true })
     db.exec(`VACUUM INTO ${JSON.stringify(cloneDb.replaceAll("\\", "/"))}`)
     db.close()
