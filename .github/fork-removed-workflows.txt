@@ -16,3 +16,11 @@
 .github/workflows/triage-contributor.yml
 .github/workflows/triage-pr-standards.yml
 .github/workflows/triage-slop.yml
+# Replaced by fork-ci.yml (Linux by default, Windows on demand)
+.github/workflows/check.yml
+.github/workflows/check-test.yml
+.github/workflows/check-docs.yml
+.github/workflows/check-nix.yml
+.github/workflows/check-cli-rs.yml
+.github/workflows/check-process-daemon.yml
+.github/workflows/check-bot-scope.yml
