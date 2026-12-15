@@ -1,0 +1,88 @@
+name: fork-ci
+
+# One CI workflow for this fork. Upstream (anomalyco/opencode) already runs its full
+# matrix on every commit merged in here, so the fork checks only Linux by default.
+# Run it by hand with "windows" ticked to add the Windows unit tests.
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: Also run the unit tests on Windows
+        type: boolean
+        default: false
+
+concurrency:
+  group: fork-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  AFFECTED: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+  TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('{0}^1', github.sha) || github.event.before }}
+  TURBO_SCM_HEAD: ${{ github.sha }}
+
+jobs:
+  check:
+    name: lint and typecheck
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 2
+      - uses: ./.github/actions/setup-bun
+      - name: Lint
+        run: bun run lint
+      - name: Typecheck
+        run: bun run typecheck:tsc
+      - name: Lint changed files
+        if: github.event_name == 'pull_request'
+        run: bun run lint:changed HEAD^1
+
+  unit:
+    name: unit (${{ matrix.os }})
+    if: ${{ !github.event.pull_request.draft }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.windows && '["ubuntu-24.04","windows-latest"]' || '["ubuntu-24.04"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+      - uses: ./.github/actions/setup-bun
+      - name: Install ripgrep
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then choco install ripgrep -y --no-progress; else sudo apt-get update -q && sudo apt-get install -y -q ripgrep; fi
+      - name: Configure git identity
+        run: |
+          git config --global user.email "bot@opencode.ai"
+          git config --global user.name "opencode"
+      - name: Run unit tests
+        timeout-minutes: 20
+        run: |
+          if [ "$AFFECTED" = "true" ]; then
+            GITHUB_ACTIONS=false bun turbo test --affected --concurrency=3
+          else
+            GITHUB_ACTIONS=false bun turbo test --concurrency=3
+          fi
+        env:
+          OPENCODE_EXPERIMENTAL_DISABLE_FILEWATCHER: ${{ runner.os == 'Windows' && 'true' || 'false' }}
