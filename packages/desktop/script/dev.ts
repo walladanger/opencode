@@ -1,22 +1,13 @@
 import { $ } from "bun"
-import { Database } from "bun:sqlite"
 import { Option, Schema } from "effect"
 import { createHash } from "node:crypto"
-import {
-  closeSync,
-  copyFileSync,
-  existsSync,
-  openSync,
-  readdirSync,
-  readFileSync,
-  readlinkSync,
-} from "node:fs"
+import { closeSync, existsSync, openSync, readFileSync, readlinkSync } from "node:fs"
 import { constants, homedir, hostname, setPriority, tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { resolveIdentity } from "../src/main/identity"
 import { prepareDevElectron } from "./dev-electron"
-import { allocateDevProfile } from "./dev-profile"
+import { cloneDevProfile, pruneDevProfiles, removeDevProfile } from "./dev-profile"
 import { downloadCliToResources, windowsify } from "./utils"
 
 type ServerSource = { type: "build" } | { type: "download"; version: string }
@@ -31,10 +22,15 @@ async function main() {
 
   if (options.server.type === "build") process.env.OPENCODE_DESKTOP_SERVER_CHANNEL = "local"
   process.env.OPENCODE_DESKTOP_ISOLATED_SERVER ??= "1"
-  cloneLockedDevProfile()
-  await prepareDesktop()
-  await prepareDevServer(options.server)
-  await startDesktop(options.electron)
+  const cloneDir = cloneLockedDevProfile()
+
+  try {
+    await prepareDesktop()
+    await prepareDevServer(options.server)
+    await startDesktop(options.electron)
+  } finally {
+    if (cloneDir) removeDevProfile(cloneDir)
+  }
 }
 
 async function prepareDesktop() {
@@ -178,7 +174,9 @@ function hasLiveRegisteredService(serviceFile: string) {
   if (!existsSync(serviceFile)) return false
 
   try {
-    const decoded = Option.getOrUndefined(Schema.decodeUnknownOption(RegisteredServicePid)(readFileSync(serviceFile, "utf8")))
+    const decoded = Option.getOrUndefined(
+      Schema.decodeUnknownOption(RegisteredServicePid)(readFileSync(serviceFile, "utf8")),
+    )
 
     return decoded ? isPidAlive(decoded.pid) : false
   } catch {
@@ -190,33 +188,20 @@ function hasLiveRegisteredService(serviceFile: string) {
 // into a per-worktree temp userData dir while sharing the main OpenCode database (`~/.local/share/opencode`) in place.
 function cloneLockedDevProfile() {
   if (process.env.OPENCODE_DESKTOP_USER_DATA || process.env.OPENCODE_DESKTOP_TEST_ROOT) return
+
+  const slug = createHash("sha1")
+    .update(import.meta.dirname)
+    .digest("hex")
+    .slice(0, 8)
+
+  const sharedCloneDir = join(tmpdir(), `opencode-desktop-dev-${slug}`)
+  pruneDevProfiles(sharedCloneDir, isProfileLocked)
   const sourceDir = defaultDevUserData()
 
   if (!isProfileLocked(sourceDir)) return
-  const slug = createHash("sha1").update(import.meta.dirname).digest("hex").slice(0, 8)
-  const sharedCloneDir = join(tmpdir(), `opencode-desktop-dev-${slug}`)
+
   // Atomically reserve a fresh directory; never reuse a potentially live clone.
-  const cloneDir = allocateDevProfile(sharedCloneDir)
-
-  const sourceDb = join(sourceDir, "drafts.sqlite")
-  const cloneDb = join(cloneDir, "drafts.sqlite")
-
-  if (existsSync(sourceDb)) {
-    const db = new Database(sourceDb, { readonly: true })
-    db.exec(`VACUUM INTO ${JSON.stringify(cloneDb.replaceAll("\\", "/"))}`)
-    db.close()
-  }
-
-  for (const entry of readdirSync(sourceDir)) {
-    if (
-      entry === "opencode.settings" ||
-      entry === "Local State" ||
-      entry === "Preferences" ||
-      entry.startsWith("window-state-")
-    ) {
-      copyFileSync(join(sourceDir, entry), join(cloneDir, entry))
-    }
-  }
+  const cloneDir = cloneDevProfile(sourceDir, sharedCloneDir)
 
   const isolatedServiceFile = join(sourceDir, "opencode", "service-local.json")
 
@@ -230,6 +215,8 @@ function cloneLockedDevProfile() {
   process.env.OPENCODE_DESKTOP_ISOLATED_SERVER = "0"
   process.env.OPENCODE_DESKTOP_REMOTE_DEBUGGING_PORT ??= "0"
   console.log(`OpenCode Dev is already running; cloned UI state into ${cloneDir} and reusing live background server`)
+
+  return cloneDir
 }
 
 async function startDesktop(args: string[]) {
