@@ -1,6 +1,12 @@
-# OpenCode production checklist — live coordination
+# OpenCode production checklist — archived migration snapshot
 
-Canonical live tracker: this file on branch **production-tracker**. Application integration target: **dev**. This coordination branch is permanent and is not a feature branch or a PR candidate. Do not merge it into dev. Read dev's AGENTS.md and relevant nested instructions before coding.
+> **MOVED — DO NOT CLAIM TASKS HERE.** The authoritative production tracker is now [Agent-Production-Tracker](https://github.com/walladanger/Agent-Production-Tracker). Use its [live coding checklist](https://github.com/walladanger/Agent-Production-Tracker/blob/production-state/PRODUCTION-CHECKLIST.md), [maintenance checklist](https://github.com/walladanger/Agent-Production-Tracker/blob/production-state/MAINTENANCE-CHECKLIST.md), and `tracker.py` CLI. See the [migration map](https://github.com/walladanger/Agent-Production-Tracker/blob/main/docs/OPENCODE-MIGRATION.md) for the replacement task IDs. This branch is retained for historical reference only and must not be merged into `dev`. All eleven original claims were unchecked at migration; verify any unrecorded work before beginning a replacement task.
+
+---
+
+## Original tracker (historical, no longer authoritative)
+
+Former coordination tracker: this file on branch **production-tracker**. Application integration target: **dev**. This coordination branch is permanent and is not a feature branch or a PR candidate. Do not merge it into dev. Read dev's AGENTS.md and relevant nested instructions before coding.
 
 Adapted from [Revline's production operating standard](https://github.com/walladanger/Revline/blob/main/AGENTS.md): stable task IDs, explicit ownership, stage gates, evidence, remote handover, and verified integration. Unlike Revline's completion-only checkbox, this tracker has a separate claim checkbox. A checkbox is a visible record, not a lock by itself.
 
