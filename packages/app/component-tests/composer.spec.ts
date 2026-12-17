@@ -32,7 +32,9 @@ story("cycles full prompts with plain arrows without opening the picker", async 
   await expect(options).toHaveCount(0)
   await expect(content).toHaveCSS("mask-image", "none")
   await input.press("ArrowUp")
-  await expect(input).toHaveText("Review the composer layout\nKeep keyboard navigation accessible")
+  await expect(input).toHaveText(
+    "Review the composer layout\nKeep keyboard navigation accessible\nCheck the touch toolbar\nMatch the pill spacing\nConfirm the bottom fade",
+  )
   await expect(component.getByRole("img", { name: "layout.png", exact: true })).toBeVisible()
   await expect(component.getByText("Keep the search separate from the draft", { exact: true })).toBeVisible()
   await expect
@@ -44,7 +46,9 @@ story("cycles full prompts with plain arrows without opening the picker", async 
   await input.press("ArrowUp")
   await expect(input).toHaveText("Run the focused tests")
   await input.press("ArrowDown")
-  await expect(input).toHaveText("Review the composer layout\nKeep keyboard navigation accessible")
+  await expect(input).toHaveText(
+    "Review the composer layout\nKeep keyboard navigation accessible\nCheck the touch toolbar\nMatch the pill spacing\nConfirm the bottom fade",
+  )
   await input.press("ArrowDown")
   await expect(input).toHaveText("Explain the latest changes")
   await input.press("ArrowDown")
@@ -54,7 +58,9 @@ story("cycles full prompts with plain arrows without opening the picker", async 
   // A new cycle saves and restores an empty-text draft's attachments and comments.
   await input.press("ArrowUp")
   await input.press("ArrowUp")
-  await expect(input).toHaveText("Review the composer layout\nKeep keyboard navigation accessible")
+  await expect(input).toHaveText(
+    "Review the composer layout\nKeep keyboard navigation accessible\nCheck the touch toolbar\nMatch the pill spacing\nConfirm the bottom fade",
+  )
   // A history step places the caret a frame later. Keys flush it first; a fill's direct selection would lose to it.
   await input.press("ControlOrMeta+a")
   await input.press("Delete")
@@ -68,16 +74,22 @@ story("cycles full prompts with plain arrows without opening the picker", async 
 
   await input.press("ArrowUp")
   await input.press("ArrowUp")
-  await expect(input).toHaveText("Review the composer layout\nKeep keyboard navigation accessible")
+  await expect(input).toHaveText(
+    "Review the composer layout\nKeep keyboard navigation accessible\nCheck the touch toolbar\nMatch the pill spacing\nConfirm the bottom fade",
+  )
   await input.press("ArrowRight")
   await input.press("Shift+ArrowUp")
   await expect(options).toHaveCount(0)
   await expect.poll(() => input.evaluate(() => window.getSelection()?.toString())).toBe("R")
   await input.press("ArrowRight")
   await input.pressSequentially("!")
-  await expect(input).toHaveText("R!eview the composer layout\nKeep keyboard navigation accessible")
+  await expect(input).toHaveText(
+    "R!eview the composer layout\nKeep keyboard navigation accessible\nCheck the touch toolbar\nMatch the pill spacing\nConfirm the bottom fade",
+  )
   await input.press("ArrowUp")
-  await expect(input).toHaveText("R!eview the composer layout\nKeep keyboard navigation accessible")
+  await expect(input).toHaveText(
+    "R!eview the composer layout\nKeep keyboard navigation accessible\nCheck the touch toolbar\nMatch the pill spacing\nConfirm the bottom fade",
+  )
 
   await input.press("ControlOrMeta+a")
   await input.press("Delete")
@@ -125,7 +137,7 @@ story(
     if (!menu) throw new Error("Missing history menu")
     await expect(options).toHaveText([
       "Explain the latest changes",
-      "Review the composer layout Keep keyboard navigation accessible",
+      "Review the composer layout Keep keyboard navigation accessible Check the touch toolbar Match the pill spacing Confirm the bottom fade",
       "Run the focused tests",
     ])
     await expect(component.getByRole("option", { selected: true })).toHaveText("Explain the latest changes")
@@ -134,9 +146,11 @@ story(
     ).toHaveCSS("font-weight", "440")
     await search.press("ArrowDown")
     await expect(component.getByRole("option", { selected: true })).toHaveText(
-      "Review the composer layout Keep keyboard navigation accessible",
+      "Review the composer layout Keep keyboard navigation accessible Check the touch toolbar Match the pill spacing Confirm the bottom fade",
     )
-    await expect(input).toHaveText("Review the composer layout\nKeep keyboard navigation accessible")
+    await expect(input).toHaveText(
+      "Review the composer layout\nKeep keyboard navigation accessible\nCheck the touch toolbar\nMatch the pill spacing\nConfirm the bottom fade",
+    )
     await expect(composer).toHaveCSS("height", `${height}px`)
     await expect
       .poll(() => component.locator('[data-slot="composer-content"]').evaluate((element) => element.scrollTop))
@@ -169,7 +183,9 @@ story(
     await search.press("ArrowDown")
     await expect(input).toHaveText("Run the focused tests")
     await search.press("ArrowUp")
-    await expect(input).toHaveText("Review the composer layout\nKeep keyboard navigation accessible")
+    await expect(input).toHaveText(
+      "Review the composer layout\nKeep keyboard navigation accessible\nCheck the touch toolbar\nMatch the pill spacing\nConfirm the bottom fade",
+    )
     await expect(search).toBeFocused()
     await search.fill("ACCESSIBLE")
     await expect(composer).toHaveCSS("height", `${height}px`)
@@ -186,7 +202,9 @@ story(
     await expect(viewport).not.toHaveCSS("mask-image", "none")
     await expect(content).toHaveCSS("--composer-fade-bottom", "0px")
     await expect(input).toBeFocused()
-    await expect(input).toHaveText("Review the composer layout\nKeep keyboard navigation accessible")
+    await expect(input).toHaveText(
+      "Review the composer layout\nKeep keyboard navigation accessible\nCheck the touch toolbar\nMatch the pill spacing\nConfirm the bottom fade",
+    )
     await expect(component.getByRole("status")).toHaveText("Ready")
     await expect
       .poll(() => composer.evaluate((element) => element.getBoundingClientRect().height))
@@ -196,7 +214,9 @@ story(
     await input.press("ControlOrMeta+Home")
     await input.press("ArrowUp")
     await expect(search).toHaveCount(0)
-    await expect(input).toHaveText("Review the composer layout\nKeep keyboard navigation accessible")
+    await expect(input).toHaveText(
+      "Review the composer layout\nKeep keyboard navigation accessible\nCheck the touch toolbar\nMatch the pill spacing\nConfirm the bottom fade",
+    )
 
     // An empty-text draft can still have attachments and comments. Previewing must not lose them on cancel.
     await input.fill("")
@@ -249,7 +269,9 @@ story("searches history, cancels with Escape, and keeps shell history separate",
   await expect(search).toBeFocused()
   await search.fill("ACCESSIBLE")
   await expect(component.getByRole("option")).toHaveCount(1)
-  await expect(input).toHaveText("Review the composer layout\nKeep keyboard navigation accessible")
+  await expect(input).toHaveText(
+    "Review the composer layout\nKeep keyboard navigation accessible\nCheck the touch toolbar\nMatch the pill spacing\nConfirm the bottom fade",
+  )
   await expect(search).toBeFocused()
   await search.press("Escape")
   await expect(search).toHaveCount(0)

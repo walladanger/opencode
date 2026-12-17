@@ -606,7 +606,9 @@ for (const device of ["Pixel 7", "iPhone 13"]) {
           await expect
             .poll(() => anchor.evaluate((element) => element.getBoundingClientRect().top))
             .toBeGreaterThan(before)
-          expect((await anchor.evaluate((element) => element.getBoundingClientRect().top)) - before).toBeLessThan(60)
+          // A 4px nudge of the thumb moves the content a few rows, not a page. The taller composer shortens the track, so
+          // each thumb pixel now covers a little more content than it did.
+          expect((await anchor.evaluate((element) => element.getBoundingClientRect().top)) - before).toBeLessThan(80)
 
           if (growsDuringDrag) {
             const prefix = scroller.locator("[data-timeline-key]", {
@@ -725,11 +727,31 @@ for (const device of ["Pixel 7", "iPhone 13"]) {
 
           if (detach === "scroll") {
             const bounds = (await scroller.boundingBox())!
+
             // The timeline scrolls on under the composer, and rows behind it stay mounted, so the drag must carry the
-            // touched row past the bottom of the screen before virtualization removes it.
-            const touched = page.getByText("Part 68.", { exact: true })
+            // touched row past the bottom of the screen before virtualization removes it. The composer's height sets how
+            // many rows stay on screen at the end, so touch the topmost whole one, at Part 68 or later.
+            const index = await scroller.evaluate((element) => {
+              const top = element.getBoundingClientRect().top
+
+              return Math.min(
+                ...[...element.querySelectorAll("p")].flatMap((paragraph) => {
+                  const match = /^Part (\d+)\.$/.exec(paragraph.textContent ?? "")
+                  const number = match ? Number(match[1]) : NaN
+
+                  return number >= 68 && paragraph.getBoundingClientRect().top >= Math.max(0, top) ? [number] : []
+                }),
+              )
+            })
+
+            const touched = page.getByText(`Part ${index}.`, { exact: true })
             await expect(touched).toBeInViewport()
             const box = (await touched.boundingBox())!
+
+            // Each row the touch sits below Part 68 lengthens the drag by that row, so Part 50 and the delayed image
+            // above it still come back into the mounted window.
+            const spacing = (await page.getByText(`Part ${index + 1}.`, { exact: true }).boundingBox())!.y - box.y
+            const steps = 25 + Math.ceil(((index - 68) * spacing) / 30)
             const point = { x: bounds.x + 100, y: box.y + box.height / 2 }
             await devtools.send("Input.dispatchTouchEvent", {
               type: "touchStart",
@@ -738,7 +760,7 @@ for (const device of ["Pixel 7", "iPhone 13"]) {
             })
 
             // Far enough that the delayed image above the anchor comes back into the mounted window.
-            for (let step = 1; step <= 25; step++)
+            for (let step = 1; step <= steps; step++)
               await devtools.send("Input.dispatchTouchEvent", {
                 type: "touchMove",
                 touchPoints: [{ x: point.x, y: point.y + step * 30 }],

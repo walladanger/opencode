@@ -177,7 +177,9 @@ function ComposerStory(props: {
                 { prompt: text("Explain the latest changes") },
                 {
                   prompt: [
-                    ...text("Review the composer layout\nKeep keyboard navigation accessible"),
+                    ...text(
+                      "Review the composer layout\nKeep keyboard navigation accessible\nCheck the touch toolbar\nMatch the pill spacing\nConfirm the bottom fade",
+                    ),
                     {
                       type: "path",
                       id: "history-layout",
