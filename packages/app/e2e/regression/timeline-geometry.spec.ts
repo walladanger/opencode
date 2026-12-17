@@ -842,7 +842,8 @@ async function scrollsBehindComposerRegion(
   await editor.click()
   await page.keyboard.type("A draft")
 
-  for (const line of ["that grows", "the composer", "by several lines"]) {
+  // The editor holds a minimum height, so the first lines fill it before the composer grows.
+  for (const line of ["that grows", "the composer", "by several lines", "past its minimum height"]) {
     await page.keyboard.press("Shift+Enter")
     await page.keyboard.type(line)
   }
