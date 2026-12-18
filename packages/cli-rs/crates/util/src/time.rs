@@ -472,6 +472,16 @@ mod tests {
         "2026-11-04T15:30:60",
         "2026-11-04T15:30:60.25",
     ];
+    // Where the fixture (Bun's ICU time zone data) and newer system tzdata disagree, as a zone and a half-open UTC
+    // range in ms. tzdata 2026f keeps Havana on daylight time through the 2026-27 winter, while Bun's data still falls
+    // back on 1 November 2026 and springs forward on 14 March 2027, so instants in that window, and wall times that
+    // resolve into it, read an hour apart depending on which database the machine has. Every other row still compares.
+    const TZDATA_DRIFT: [(&str, i64, i64); 1] = [("America/Havana", 1_793_509_200_000, 1_805_000_400_000)];
+
+    fn drifts(zone: &str, ms: i64) -> bool {
+        TZDATA_DRIFT.iter().any(|&(drift, start, end)| drift == zone && (start..end).contains(&ms))
+    }
+
     const ONLY_TS_ACCEPTS: [&str; 10] = [
         "2026-11-04T15:30:00+0545",
         "2026-02-29T00:00:00Z",
@@ -540,6 +550,7 @@ mod tests {
             let at = || number(row[1]);
             match row[0] {
                 "at" if row[2] == "invalid" => assert_eq!(Zone::Local.at(at()), None, "{zone} {}", at()),
+                "at" if drifts(&zone, at()) => {}
                 "at" if four_digits(Zone::Local.at(at())) => {
                     let time = Zone::Local.at(at()).unwrap();
                     let weekday = (time.date.weekday_from_monday() + 1) % 7;
@@ -566,6 +577,7 @@ mod tests {
                     let weekday = (date.weekday_from_monday() + 1) % 7;
                     assert_eq!(format!("{}\t{}\t{}\t{weekday}", date.year, date.month, date.day), row[2..].join("\t"));
                 }
+                "wall" if drifts(&zone, number(row[6])) => {}
                 "wall" => wall(&row, &zone),
                 "parse" => text(&row, &zone),
                 kind => panic!("unknown row kind {kind}"),
