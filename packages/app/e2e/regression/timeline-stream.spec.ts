@@ -1110,7 +1110,8 @@ test.describe("background work", () => {
         (await capsule.locator('[data-component="session-progress-indicator-v2"]').boundingBox())!.x - closed.x
 
       await capsule.click()
-      // Right placement shares the capsule's end edge and mirrors its inset there; centre placement shares its centre.
+      // The panel opens below the capsule, over the input. Right placement shares the capsule's end edge and mirrors its
+      // inset there; centre placement shares its centre.
       await expect
         .poll(async () => {
           const panel = (await list.boundingBox())!
@@ -1122,7 +1123,7 @@ test.describe("background work", () => {
             .evaluate((element) => element.getBoundingClientRect().right)
 
           return (
-            panel.y + panel.height <= anchor.y &&
+            panel.y >= anchor.y + anchor.height &&
             Math.abs(panel.x + panel.width - end - inset) < 0.5 &&
             (placement === "right"
               ? Math.abs(panel.x + panel.width - (anchor.x + anchor.width)) < 0.5
@@ -1283,7 +1284,7 @@ test.describe("background work", () => {
     await expect(list.getByText(summary, { exact: true })).toHaveCount(0)
     await expect(label).toBeVisible()
 
-    // The panel opens above the capsule on its grid: row glyphs on the capsule's glyph, names and commands on its
+    // The panel opens below the capsule on its grid: row glyphs on the capsule's glyph, names and commands on its
     // label, and run times ending as far from the panel's end as the glyphs start from its start.
     await expect
       .poll(async () => {
@@ -1303,7 +1304,7 @@ test.describe("background work", () => {
         )
 
         return (
-          panel!.y + panel!.height <= anchor!.y &&
+          panel!.y >= anchor!.y + anchor!.height &&
           rows.length === 2 &&
           rows.every(
             ([left, start, end]) =>

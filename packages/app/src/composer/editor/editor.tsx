@@ -1051,7 +1051,11 @@ function ComposerEditorAddMenu(props: {
           aria-label={props.title}
         />
         <Menu.Portal>
-          <Menu.Content onCloseAutoFocus={focus.onCloseAutoFocus} style={{ "min-width": "220px" }}>
+          <Menu.Content
+            onCloseAutoFocus={focus.onCloseAutoFocus}
+            class="[&_[data-slot=menu-v2-item-shortcut]]:w-5 [&_[data-slot=menu-v2-item-shortcut]]:justify-center"
+            style={{ "min-width": "220px" }}
+          >
             <Menu.Group>
               <Menu.GroupLabel>{i18n.t("ui.promptInput.add.attachGroup")}</Menu.GroupLabel>
               <Menu.Item onSelect={props.onAttach} shortcut={props.attachShortcut}>

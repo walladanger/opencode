@@ -52,7 +52,7 @@ jobs:
   affected:
     name: affected packages
     if: ${{ !github.event.pull_request.draft && github.event_name != 'pull_request' }}
-    runs-on: ${{ github.repository == 'anomalyco/opencode' && 'blacksmith-4vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ github.repository == 'anomalyco/opencode' && 'blacksmith-4vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     outputs:
       e2e: ${{ steps.packages.outputs.app }}
     steps:
@@ -88,7 +88,7 @@ jobs:
         # The release gate skips Windows while Bun crashes in the file watcher on Windows runners in about one run
         # in five.
         settings: ${{ fromJSON((github.event_name == 'pull_request' || inputs.release_gate) && '[{"name":"linux","host":"blacksmith-4vcpu-ubuntu-2404"}]' || '[{"name":"linux","host":"blacksmith-4vcpu-ubuntu-2404"},{"name":"windows","host":"blacksmith-4vcpu-windows-2025"}]') }}
-    runs-on: ${{ (github.repository == 'anomalyco/opencode' || !startsWith(matrix.settings.host, 'blacksmith')) && matrix.settings.host || (contains(matrix.settings.host, 'windows') && 'windows-latest' || contains(matrix.settings.host, 'macos') && 'macos-latest' || endsWith(matrix.settings.host, '-arm') && 'ubuntu-24.04-arm' || 'ubuntu-latest') }}
+    runs-on: ${{ (github.repository == 'anomalyco/opencode' || !startsWith(matrix.settings.host, 'blacksmith')) && matrix.settings.host || (contains(matrix.settings.host, 'windows') && 'windows-latest' || contains(matrix.settings.host, 'macos') && 'macos-latest' || endsWith(matrix.settings.host, '-arm') && 'ubuntu-24.04-arm' || 'ubuntu-24.04') }}
     defaults:
       run:
         shell: bash
@@ -177,7 +177,7 @@ jobs:
             host: blacksmith-4vcpu-ubuntu-2404
           - name: windows
             host: blacksmith-4vcpu-windows-2025
-    runs-on: ${{ (github.repository == 'anomalyco/opencode' || !startsWith(matrix.settings.host, 'blacksmith')) && matrix.settings.host || (contains(matrix.settings.host, 'windows') && 'windows-latest' || contains(matrix.settings.host, 'macos') && 'macos-latest' || endsWith(matrix.settings.host, '-arm') && 'ubuntu-24.04-arm' || 'ubuntu-latest') }}
+    runs-on: ${{ (github.repository == 'anomalyco/opencode' || !startsWith(matrix.settings.host, 'blacksmith')) && matrix.settings.host || (contains(matrix.settings.host, 'windows') && 'windows-latest' || contains(matrix.settings.host, 'macos') && 'macos-latest' || endsWith(matrix.settings.host, '-arm') && 'ubuntu-24.04-arm' || 'ubuntu-24.04') }}
     defaults:
       run:
         shell: bash
@@ -253,7 +253,7 @@ jobs:
             shard: 2/2
           - id: session-ui-components
           - id: app-components
-    runs-on: ${{ (github.repository == 'anomalyco/opencode' || !startsWith(matrix.settings.host, 'blacksmith')) && matrix.settings.host || (contains(matrix.settings.host, 'windows') && 'windows-latest' || contains(matrix.settings.host, 'macos') && 'macos-latest' || endsWith(matrix.settings.host, '-arm') && 'ubuntu-24.04-arm' || 'ubuntu-latest') }}
+    runs-on: ${{ (github.repository == 'anomalyco/opencode' || !startsWith(matrix.settings.host, 'blacksmith')) && matrix.settings.host || (contains(matrix.settings.host, 'windows') && 'windows-latest' || contains(matrix.settings.host, 'macos') && 'macos-latest' || endsWith(matrix.settings.host, '-arm') && 'ubuntu-24.04-arm' || 'ubuntu-24.04') }}
     env:
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
       # Beta only (packages/app/e2e/QUARANTINE.md): gate legs skip quarantined tests, retry once and stop after 8

@@ -815,11 +815,11 @@ async function scrollsBehindComposerRegion(
         fade: Math.round(
           dock.bottom - card.top - parseFloat(getComputedStyle(viewport).getPropertyValue("--session-timeline-inset")),
         ),
-        // The pill floats above the region out of flow, so it never changes the inset the timeline scrolls above.
-        floats: pill.bottom <= dock.top,
+        // The pill sits inside the composer card, above the input.
+        inside: pill.top >= card.top && pill.bottom <= card.bottom,
         pill: Math.round(pill.height),
-        // It floats in the timeline's reserved tail, a clear gap below the live status lane and the last answer.
-        clearance: Math.round(pill.top - lane.bottom),
+        // The live status lane and the last answer end above the composer region, clear of the card and its pill.
+        clear: lane.bottom <= dock.top,
         reserved: lane.top <= hint.top && last.getBoundingClientRect().bottom <= hint.top,
         atEnd: viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 1,
       }
@@ -829,9 +829,9 @@ async function scrollsBehindComposerRegion(
     behind: 0,
     inset: 0,
     fade: 0,
-    floats: true,
+    inside: true,
     pill: input.pill,
-    clearance: 14,
+    clear: true,
     reserved: true,
     atEnd: true,
   }
@@ -842,7 +842,8 @@ async function scrollsBehindComposerRegion(
   await editor.click()
   await page.keyboard.type("A draft")
 
-  for (const line of ["that grows", "the composer", "by several lines"]) {
+  // The editor holds a minimum height, so the first lines fill it before the composer grows.
+  for (const line of ["that grows", "the composer", "by several lines", "past its minimum height"]) {
     await page.keyboard.press("Shift+Enter")
     await page.keyboard.type(line)
   }

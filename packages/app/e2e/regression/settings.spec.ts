@@ -401,7 +401,18 @@ for (const [locale, dict] of [
       await expect
         .poll(async () => {
           const anchor = await capsule.boundingBox()
-          const container = await page.locator('[data-component="session-composer-lane"]').boundingBox()
+
+          // The lane sits inside the composer and pads the pills in from its edges, so measure its content box.
+          const container = await page
+            .locator('[data-component="session-composer-lane"]')
+            .evaluate((element) => {
+              const box = element.getBoundingClientRect()
+              const style = getComputedStyle(element)
+              const start = parseFloat(style.paddingLeft)
+
+              return { x: box.x + start, width: box.width - start - parseFloat(style.paddingRight) }
+            })
+            .catch(() => undefined)
 
           if (!anchor || !container) return Infinity
 
